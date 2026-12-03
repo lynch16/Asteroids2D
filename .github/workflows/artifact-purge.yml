@@ -1,0 +1,33 @@
+name: Delete All Artifacts
+
+on:
+  workflow_dispatch: # Allows manual triggering from the Actions tab
+
+permissions:
+  actions: write # Required permission to delete artifacts
+
+jobs:
+  delete-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete all repository artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+              }
+            );
+
+            for (const artifact of artifacts) {
+              console.log(`Deleting artifact: ${artifact.name} (ID: ${artifact.id})`);
+              await github.rest.actions.deleteArtifact({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                artifact_id: artifact.id,
+              });
+            }
+            console.log(`Deleted ${artifacts.length} artifacts.`);
